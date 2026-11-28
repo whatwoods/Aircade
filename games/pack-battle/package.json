@@ -19,6 +19,7 @@
     "trailer:captions": "node scripts/trailer/captions.ts",
     "trailer:edit": "node scripts/trailer/edit.ts && node scripts/trailer/edit.ts --nocap",
     "trailer:cover": "node scripts/trailer/shoot.ts cover34 && node scripts/trailer/cover.ts",
+    "trailer:landscape": "node scripts/trailer/shoot.ts Larrange Lmerge Lfight Lfoe3 Lfoe4 Lfoe5 Lfoe8 Lboss Ltitle && node scripts/trailer/captions.ts edit-landscape.json && node scripts/trailer/edit.ts edit-landscape.json && node scripts/trailer/edit.ts edit-landscape.json --nocap",
     "trailer": "pnpm trailer:shoot && pnpm trailer:captions && pnpm trailer:edit && node scripts/trailer/cover.ts"
   },
   "dependencies": {

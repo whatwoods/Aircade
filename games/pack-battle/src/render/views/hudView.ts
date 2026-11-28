@@ -1,11 +1,12 @@
 // HUD：心、轮次签、金币栏、敌情卡 / 详情条、桌边暂存槽
-import { AFFIX_DEFS, ITEMS, PLAYER, RARITY_NAMES, ROUNDS, TAG_NAMES } from '../../config.ts';
+import { AFFIX_DEFS, ENEMIES, ITEMS, PLAYER, RARITY_NAMES, ROUNDS, TAG_NAMES } from '../../config.ts';
 import type { Rolling } from '../../core/tween.ts';
 import { ease } from '../../core/tween.ts';
 import type { EnemyDef, ItemId, Lv, Placed } from '../../game/types.ts';
 import { C, RARITY_COLOR, TAG_COLOR, cached, drawGoldCoin, drawHeart, drawPaper } from '../kit.ts';
 import type { Rect } from '../layout.ts';
 import { drawEnemyBadge } from '../portraits.ts';
+import { drawPanel } from '../ui/widgets.ts';
 import { HAND, drawSprite, measure, num, text } from '../text.ts';
 import { rgba } from '../textures.ts';
 import { drawMiniBag } from './bagView.ts';
@@ -213,4 +214,46 @@ export function drawDetailBar(ctx: CanvasRenderingContext2D, r: Rect, d: DetailI
 
 function detailSprite(w: number, h: number) {
   return cached('detail|' + w + 'x' + h, w, h, 6, (ctx, ratio) => drawPaper(ctx, ratio, 0, 0, w, h, { seed: 93, tint: '#f6ecd4', burn: 0.6, r: 6 }));
+}
+
+// ---------- 冒险路线（宽布局左栏） ----------
+
+/** 十站路线竖排：头像、轮次、名字、血量；当前站高亮，打过的变淡打勾 */
+export function drawRouteList(ctx: CanvasRenderingContext2D, r: Rect, round: number, time: number): void {
+  drawPanel(ctx, r, 24);
+  text(ctx, '冒险路线', r.x + 22, r.y + 26, { size: 17, weight: 900, color: C.ink, align: 'left', spacing: 2 });
+  if (round > ROUNDS) text(ctx, `无尽 · 第 ${round} 轮`, r.x + r.w - 22, r.y + 26, { size: 14, weight: 900, color: C.wax, align: 'right' });
+  const y0 = r.y + 50;
+  const rh = Math.min(46, (r.h - 62) / ROUNDS);
+  const br = Math.min(16, rh / 2 - 3);
+  for (let i = 0; i < ROUNDS; i++) {
+    const e = ENEMIES[i];
+    const n = i + 1;
+    const cy = y0 + rh * (i + 0.5);
+    const cur = n === round;
+    const done = n < round;
+    if (cur) {
+      ctx.fillStyle = rgba(C.wax, 0.14 + 0.04 * Math.sin(time * 3));
+      ctx.beginPath();
+      ctx.roundRect(r.x + 12, cy - rh / 2 + 2, r.w - 24, rh - 4, 8);
+      ctx.fill();
+    }
+    ctx.save();
+    if (done) ctx.globalAlpha *= 0.5;
+    text(ctx, num(n), r.x + 30, cy + 1, { size: 17, family: HAND, color: e.boss ? C.wax : C.inkSoft });
+    drawEnemyBadge(ctx, e.portrait, r.x + 50 + br, cy, br);
+    const nx = r.x + 58 + br * 2;
+    text(ctx, `${e.title}「${e.name}」`, nx, cy + 1, { size: 14, weight: cur ? 900 : 800, color: cur ? C.wax : C.ink, align: 'left' });
+    if (e.boss) {
+      const w = measure(ctx, `${e.title}「${e.name}」`, 14, cur ? 900 : 800);
+      text(ctx, '首领', nx + w + 8, cy + 1, { size: 11, weight: 900, color: C.wax, align: 'left' });
+    }
+    if (done) text(ctx, '✓', r.x + r.w - 30, cy + 1, { size: 18, weight: 900, color: C.ok });
+    else text(ctx, '♥' + num(e.hp), r.x + r.w - 22, cy + 1, { size: 13, weight: 800, color: C.hp, align: 'right' });
+    ctx.restore();
+    if (i < ROUNDS - 1) {
+      ctx.fillStyle = rgba(C.ink, 0.08);
+      ctx.fillRect(r.x + 22, cy + rh / 2, r.w - 44, 1);
+    }
+  }
 }

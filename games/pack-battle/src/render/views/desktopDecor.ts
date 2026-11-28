@@ -3,7 +3,7 @@ import { ROUNDS } from '../../config.ts';
 import { drawGoldCoin, drawPaper, C } from '../kit.ts';
 import { ellipsePts, fillPts, inkStroke, rectPts, bez, type Pts } from '../ink.ts';
 import { hashf, noise1 } from '../noise.ts';
-import { LW, stage } from '../stage.ts';
+import { stage } from '../stage.ts';
 import { text, HAND } from '../text.ts';
 
 interface Box {
@@ -21,7 +21,7 @@ export function decorLayout(): typeof L {
   if (layoutVer === stage.version) return L;
   layoutVer = stage.version;
   const leftW = stage.ox;
-  const rightW = stage.vw - (stage.ox + LW * stage.s);
+  const rightW = stage.vw - (stage.ox + stage.W * stage.s);
   const k = Math.min(1.3, Math.max(0.7, stage.vh / 900));
   L.k = k;
   L.left = null;
@@ -40,7 +40,7 @@ export function decorLayout(): typeof L {
   }
   if (stage.desktop && rightW >= 120) {
     const w = Math.min(rightW - 30, 300 * k);
-    L.right = { x: stage.ox + LW * stage.s + (rightW - w) / 2, y: stage.vh * 0.5 - w * 0.75, w, h: w * 1.5 };
+    L.right = { x: stage.ox + stage.W * stage.s + (rightW - w) / 2, y: stage.vh * 0.5 - w * 0.75, w, h: w * 1.5 };
   }
   return L;
 }

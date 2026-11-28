@@ -349,6 +349,11 @@ export const film = {
     await film.release(after);
   },
 
+  /** 不画选中装备的说明条 */
+  clean(on: boolean): void {
+    stage.filmClean = on;
+  },
+
   /** 拖拽中旋转（等同 R 键） */
   rotate(): void {
     input.handler?.rotate();

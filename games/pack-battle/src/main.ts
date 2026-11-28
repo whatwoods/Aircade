@@ -179,6 +179,8 @@ function boot(): void {
 
   let lastCursor = '';
   function frame(): void {
+    // 横屏宽布局只给对局场景；标题页、结算页仍是居中竖栏（切场景在墨渍盖满时发生，切换布局看不到）
+    stage.allowWide = sm.cur?.name === 'game';
     if (resizeStage()) setInputScale(stage.s);
     updateInput();
     const raw = clock.raw;

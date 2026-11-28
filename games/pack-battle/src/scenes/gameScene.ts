@@ -28,14 +28,14 @@ import { drawParticles, emit } from '../render/fx/particles.ts';
 import { drawPopups, popup } from '../render/fx/popups.ts';
 import { shake, tier } from '../render/fx/shake.ts';
 import { C, drawGoldCoin, seal } from '../render/kit.ts';
-import { arrangeLayout, battleLayout, inRect, type ArrangeLayout, type BagRect, type BattleLayout, type Rect } from '../render/layout.ts';
+import { arrangeLayout, arrangeLayoutWide, battleLayout, battleLayoutWide, inRect, type ArrangeLayout, type BagRect, type BattleLayout, type Rect } from '../render/layout.ts';
 import { LW, rectCss, setGameTransform, stage } from '../render/stage.ts';
 import { drawSprite, text } from '../render/text.ts';
 import { Button, drawToast, showToast, drawBubble, drawStamp, type UiEl } from '../render/ui/widgets.ts';
 import { setBackdrop } from '../render/views/background.ts';
 import { drawMapFlag } from '../render/views/desktopDecor.ts';
 import { drawLockedCells, drawPlayerBag } from '../render/views/bagView.ts';
-import { drawDetailBar, drawEnemyCard, drawGold, drawHearts, drawRoundTag, type DetailInfo, type HeartBreak } from '../render/views/hudView.ts';
+import { drawDetailBar, drawRouteList, drawEnemyCard, drawGold, drawHearts, drawRoundTag, type DetailInfo, type HeartBreak } from '../render/views/hudView.ts';
 import { LinkLayer, drawBowDots, drawHornWaves } from '../render/views/linkView.ts';
 import { ShopView } from '../render/views/shopView.ts';
 import { drawStash } from '../render/views/stashView.ts';
@@ -220,8 +220,8 @@ export class GameScene implements Scene {
   layout(force = false): void {
     if (!force && this.layVer === stage.version) return;
     this.layVer = stage.version;
-    this.L = arrangeLayout(stage.H);
-    this.B = battleLayout(stage.H);
+    this.L = stage.wide ? arrangeLayoutWide(stage.W, stage.H) : arrangeLayout(stage.H);
+    this.B = stage.wide ? battleLayoutWide(stage.W, stage.H) : battleLayout(stage.H);
     const L = this.L;
     const B = this.B;
     this.pauseB.r = L.pause;
@@ -235,7 +235,7 @@ export class GameScene implements Scene {
     this.reportB.r = { x: B.speed.x, y: B.cont.y + (B.cont.h - 44) / 2, w: B.speed.w, h: 44 };
     this.contB.r = B.cont;
     this.adB.r = B.ad;
-    this.nextB.r = { x: 150, y: L.bubbleY - 70, w: 90, h: 34 };
+    this.nextB.r = { x: L.cx - 45, y: L.bubbleY - 70, w: 90, h: 34 };
     // 桌边装备的像素位置跟着布局
     for (const v of this.views.values()) {
       if (v.zone !== 'stash') continue;
@@ -245,8 +245,25 @@ export class GameScene implements Scene {
         v.pos.snap(s.x + s.w / 2, s.y + s.h / 2);
       }
     }
+    this.ov.dx = stage.wide ? (stage.W - LW) / 2 : 0;
+    this.dossier = null;
     this.bc.layout();
   }
+
+  /** 宽布局右栏的对手档案（背包、回合变了就重建） */
+  private dossier: { key: string; p: DrawerPanel } | null = null;
+  private dossierPanel(): DrawerPanel | null {
+    const r = this.L.dossier;
+    if (!r) return null;
+    const key = this.run.round + '/' + this.dossierGen;
+    if (!this.dossier || this.dossier.key !== key) {
+      const p = new DrawerPanel(r, runEnemy(this.run, this.run.round), this.run.round, compareStats(...fighterInputs(this.run)), true);
+      p.t = 1;
+      this.dossier = { key, p };
+    }
+    return this.dossier.p;
+  }
+  private dossierGen = 0;
 
   /** 当前玩家背包矩形（整理位 ↔ 战斗位插值） */
   bagRect(): BagRect {
@@ -270,6 +287,7 @@ export class GameScene implements Scene {
   /** 重新计算加成；animate=true 时连线生长 / 断开有动画与音效 */
   recompute(animate: boolean, labelNew = true): void {
     this.syn = computeSynergy(this.run.bag, BAG.cols, BAG.rows, this.run.open);
+    this.dossierGen++;
     const { added, removed } = this.links.sync(this.syn.links, animate);
     if (!animate) return;
     if (added.length) {
@@ -482,7 +500,7 @@ export class GameScene implements Scene {
     this.stampT = 0;
     sfx('fight');
     tier('T2', false);
-    emit('ink', 195, stage.H * 0.42, 6, { speed: 160, size: 3.5, life: 0.6 });
+    emit('ink', this.B.cx, stage.H * 0.42, 6, { speed: 160, size: 3.5, life: 0.6 });
     setMusic(e.boss ? 'boss' : 'battle');
     if (e.boss) duckMusic(4, 0.4);
   }
@@ -529,7 +547,7 @@ export class GameScene implements Scene {
       this.contB.label = out.ending ? '结算 ›' : '继续 ›';
       this.contB.glyph = '✦';
       if (out.gain > 0) {
-        popup('+' + out.gain, 195, this.B.band.y + this.B.band.h / 2 - 30, C.goldLight, 30, { ui: true, life: 1.4, vy: -60, delay: 0.5 });
+        popup('+' + out.gain, this.B.cx, this.B.band.y + this.B.band.h / 2 - 30, C.goldLight, 30, { ui: true, life: 1.4, vy: -60, delay: 0.5 });
         sfx('score', 0, 0.5);
       }
     } else {
@@ -866,14 +884,23 @@ export class GameScene implements Scene {
       this.bc.drawEnemy(ctx, time);
       this.bc.drawBand(ctx, time);
     }
+    if (this.L.wide && this.tr.enemy < 0.99) {
+      // 宽布局两侧栏：冒险路线、对手档案（开战时淡出下沉）
+      ctx.save();
+      ctx.globalAlpha *= 1 - this.tr.enemy;
+      ctx.translate(0, this.tr.enemy * 60);
+      if (this.L.route) drawRouteList(ctx, this.L.route, this.run.round, time);
+      this.dossierPanel()?.drawBody(ctx, time, real);
+      ctx.restore();
+    }
     const g = this.bagRect();
     // 行囊
     const open = ease.outBack(this.tr.open);
     ctx.save();
     if (open < 1) {
-      ctx.translate(195, g.y + g.h);
+      ctx.translate(g.x + g.w / 2, g.y + g.h);
       ctx.scale(1, 0.85 + 0.15 * open);
-      ctx.translate(-195, -(g.y + g.h));
+      ctx.translate(-(g.x + g.w / 2), -(g.y + g.h));
     }
     drawPlayerBag(ctx, g, 1 - 0.1 * this.collapse.x);
     if (this.run.open !== this.fullOpen) {
@@ -998,7 +1025,7 @@ export class GameScene implements Scene {
     ctx.save();
     ctx.fillStyle = `rgba(20,10,4,${(0.55 * this.spotA).toFixed(3)})`;
     ctx.beginPath();
-    ctx.rect(-400, -400, LW + 800, H + 800);
+    ctx.rect(-400, -400, stage.W + 800, H + 800);
     const hole = (x: number, y: number, w: number, h: number, r: number): void => {
       ctx.moveTo(x + r, y);
       ctx.arcTo(x, y, x, y + h, r);
@@ -1027,8 +1054,10 @@ export class GameScene implements Scene {
       ctx.save();
       ctx.globalAlpha *= 1 - this.tr.enemy;
       ctx.translate(0, -this.tr.enemy * 40);
-      const showDetail = this.detail && this.phase !== 'toBattle';
-      if (showDetail && this.detail) drawDetailBar(ctx, L.enemyCard, this.detail.info, this.detail.t);
+      const showDetail = this.detail && this.phase !== 'toBattle' && !stage.filmClean;
+      if (L.wide) {
+        if (showDetail && this.detail) drawDetailBar(ctx, L.detail, this.detail.info, this.detail.t);
+      } else if (showDetail && this.detail) drawDetailBar(ctx, L.enemyCard, this.detail.info, this.detail.t);
       else drawEnemyCard(ctx, L.enemyCard, runEnemy(this.run, this.run.round), enemyBag(this.run.round), this.enemyFlip, time);
       ctx.restore();
     }
@@ -1088,6 +1117,8 @@ export class GameScene implements Scene {
     if (!r) return;
     const y = this.receiptY();
     const h = 70 + r.lines.length * 22;
+    ctx.save();
+    ctx.translate(this.L.cx - 195, 0);
     drawSprite(ctx, receiptPaper(h), 85, y);
     text(ctx, '收 入 账 单', 195, y + 22, { size: 15, weight: 900, color: C.ink, spacing: 2 });
     for (let i = 0; i < r.shown; i++) {
@@ -1105,6 +1136,7 @@ export class GameScene implements Scene {
     ctx.setLineDash([]);
     if (r.shown >= r.lines.length) text(ctx, '合计 +' + r.total + ' 金', 287, y + h - 9, { size: 14, weight: 900, color: C.ink, align: 'right' });
     text(ctx, '点击跳过', 103, y + h - 9, { size: 10, weight: 700, color: C.pencil, align: 'left' });
+    ctx.restore();
   }
 
   private drawStamp(ctx: CanvasRenderingContext2D): void {
@@ -1115,7 +1147,7 @@ export class GameScene implements Scene {
     const sp = seal('战', 44, 5);
     ctx.save();
     ctx.globalAlpha *= a;
-    ctx.translate(195, stage.H * 0.42);
+    ctx.translate(this.B.cx, stage.H * 0.42);
     ctx.rotate(-0.12);
     ctx.scale(s, s);
     drawSprite(ctx, sp, -44, -44);
@@ -1130,10 +1162,11 @@ export class GameScene implements Scene {
     ctx.save();
     ctx.globalAlpha *= a;
     ctx.fillStyle = 'rgba(14,6,2,0.62)';
-    ctx.fillRect(-400, -400, LW + 800, stage.H + 800);
+    ctx.fillRect(-400, -400, stage.W + 800, stage.H + 800);
     const cy = this.B.band.y + this.B.band.h / 2;
+    const dx = this.B.cx - 195;
     const drop = t < 0.18 ? (1 - ease.inQuad(t / 0.18)) * -200 : 0;
-    ctx.translate(0, drop);
+    ctx.translate(dx, drop);
     text(ctx, `第${e.round === 5 ? '五' : '十'}轮 · 首领`, 195, cy - 34, { size: 22, weight: 900, color: C.chalk, spacing: 6 });
     text(ctx, `${e.title} ${e.name}`, 195, cy + 10, { size: 40, weight: 900, color: C.paper, stroke: C.ink, strokeW: 6, spacing: 4 });
     if (t > 0.35) {
@@ -1155,7 +1188,7 @@ export class GameScene implements Scene {
     const y = arranging ? st.y + st.h / 2 : this.B.band.y + this.B.band.h + (this.phase === 'result' ? 42 : 32);
     ctx.save();
     ctx.globalAlpha *= a * (arranging && this.ac.drag ? 0.3 : 1);
-    drawBubble(ctx, '💡 ' + h.s, 195, y, 330, null, k);
+    drawBubble(ctx, '💡 ' + h.s, arranging ? this.L.stashArea.x + this.L.stashArea.w / 2 : this.B.cx, y, 330, null, k);
     ctx.restore();
   }
 
@@ -1204,7 +1237,7 @@ export class GameScene implements Scene {
     else if (b === this.skipB) {
       markTutorialDone();
       this.tut.stop();
-      showToast('已跳过引导', 195, this.L.bubbleY - 20);
+      showToast('已跳过引导', this.L.cx, this.L.bubbleY - 20);
     } else if (b === this.nextB) {
       if (this.tut.step === 3) this.tut.go(4);
     } else if (b === this.refreshB) {
@@ -1225,7 +1258,7 @@ export class GameScene implements Scene {
       this.run.locked = !this.run.locked;
       this.shopV.setLocked(this.run.locked);
       sfx('lock');
-      showToast(this.run.locked ? '已锁定：下轮保留这些货品' : '已解锁', 195, this.L.shop.y - 14);
+      showToast(this.run.locked ? '已锁定：下轮保留这些货品' : '已解锁', this.L.shop.x + this.L.shop.w / 2, this.L.shop.y - 14);
     } else if (b === this.undoB) this.doUndo();
   }
 
@@ -1248,7 +1281,7 @@ export class GameScene implements Scene {
     if (!u || this.phase !== 'arrange') return;
     const r = undoSell(this.run, u.rec);
     if (!r.ok) {
-      showToast(r.reason, 195, this.L.fight.y - 20, C.bad);
+      showToast(r.reason, this.L.cx, this.L.fight.y - 20, C.bad);
       sfx('noGold');
       return;
     }
@@ -1283,7 +1316,7 @@ export class GameScene implements Scene {
     return {
       down: (x, y) => {
         if (this.ov.active) {
-          this.ov.top!.down(x, y);
+          this.ov.top!.down(x - this.ov.dx, y);
           return;
         }
         if (this.phase === 'receipt') {
@@ -1302,8 +1335,12 @@ export class GameScene implements Scene {
           this.pressedHud = 'round';
           return;
         }
-        if (this.phase === 'arrange' && inRect(this.L.enemyCard, x, y) && !this.detail) {
+        if (this.phase === 'arrange' && !this.L.wide && inRect(this.L.enemyCard, x, y) && !this.detail) {
           this.pressedHud = 'enemy';
+          return;
+        }
+        if (this.phase === 'arrange' && this.L.dossier && inRect(this.L.dossier, x, y)) {
+          this.dossierPanel()?.tapInside(x, y);
           return;
         }
         if (this.phase === 'arrange') this.ac.down(x, y);
@@ -1332,7 +1369,7 @@ export class GameScene implements Scene {
             this.ac.cancelPress();
             return;
           }
-          t.up(x, y, tap, clock.real);
+          t.up(x - this.ov.dx, y, tap, clock.real);
           if (t instanceof PausePanel && t.closing) this.paused = false;
           return;
         }
@@ -1406,7 +1443,7 @@ export class GameScene implements Scene {
     if (this.ac.drag) return 'grabbing';
     for (const b of this.hudButtons()) if (b.enabled && b.hit(x, y)) return 'pointer';
     if (this.phase === 'arrange') {
-      if (inRect(this.L.enemyCard, x, y) || inRect(this.L.roundTag, x, y)) return 'pointer';
+      if ((!this.L.wide && inRect(this.L.enemyCard, x, y)) || inRect(this.L.roundTag, x, y)) return 'pointer';
       if (this.ac.pickableAt(x, y)) return 'grab';
     }
     return 'default';
@@ -1422,7 +1459,7 @@ export class GameScene implements Scene {
       const L = this.L;
       L.cards.forEach((r, i) => out.push({ id: 'shop.' + i, x: r.x, y: r.y, w: r.w, h: r.h, enabled: !!this.run.shop[i]?.id }));
       L.stash.forEach((r, i) => out.push({ id: 'stash.' + i, x: r.x, y: r.y, w: r.w, h: r.h, enabled: true }));
-      out.push({ id: 'enemyCard', ...L.enemyCard, enabled: true });
+      out.push({ id: 'enemyCard', ...L.enemyCard, enabled: !L.wide });
     }
     out.push({ id: 'roundTag', ...this.L.roundTag, enabled: true });
     return out;
@@ -1533,7 +1570,7 @@ export class GameScene implements Scene {
   }
 
   openDetail(o: ConstructorParameters<typeof DetailPanel>[1]): void {
-    this.ov.open(new DetailPanel(stage.H, o, (slot, merge) => this.ac.quickBuy(slot, merge)));
+    this.ov.open(new DetailPanel(stage.H, { ...o, fx: o.fx - this.ov.dx }, (slot, merge) => this.ac.quickBuy(slot, merge)));
   }
 
   /** 输入状态（调试） */

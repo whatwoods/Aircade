@@ -115,7 +115,7 @@ export abstract class Panel {
     const k = this.closing ? ease.inQuad(this.t) : this.t;
     if (this.dim > 0) {
       ctx.fillStyle = `rgba(22,11,5,${this.dim * Math.min(1, k * 1.4)})`;
-      ctx.fillRect(-400, -400, W + 800, H + 800);
+      ctx.fillRect(-2400, -400, W + 4800, H + 800);
     }
     const r = this.rect();
     ctx.save();
@@ -678,8 +678,11 @@ export class DrawerPanel extends Panel {
   private r: Rect;
   private e: EnemyDef;
   private stats: [SideStats, SideStats];
-  constructor(r: Rect, e: EnemyDef, round: number, stats: [SideStats, SideStats]) {
+  /** 宽布局右栏常驻：顶边固定、无关闭按钮 */
+  readonly inline: boolean;
+  constructor(r: Rect, e: EnemyDef, round: number, stats: [SideStats, SideStats], inline = false) {
     super();
+    this.inline = inline;
     this.r = r;
     this.e = e;
     this.stats = stats;
@@ -695,13 +698,13 @@ export class DrawerPanel extends Panel {
     }
     this.list = [...seen.values()];
     // 高度按内容自适应（底边不动）
-    const cell = Math.min(40, Math.floor((r.w - 40) / e.cols));
+    const cell = Math.min(inline ? 50 : 40, Math.floor((r.w - 40) / e.cols));
     const want = 70 + CMP_H + e.rows * cell + 26 + (e.traits.length + (e.affixes?.length ?? 0)) * 22 + 4 + this.list.length * 40 + 64;
     const h = Math.max(300, Math.min(r.h, want));
-    this.r = r = { x: r.x, y: r.y + r.h - h, w: r.w, h };
+    this.r = r = { x: r.x, y: inline ? r.y : r.y + r.h - h, w: r.w, h };
     this.closeB = new Button('drawer.close', R(r.x + r.w - 46, r.y + 6, 40, 40), '', 'coin', 61);
     this.closeB.icon = 'close';
-    this.buttons = [this.closeB];
+    this.buttons = inline ? [] : [this.closeB];
   }
   rect(): Rect {
     return this.r;
@@ -711,7 +714,7 @@ export class DrawerPanel extends Panel {
   }
   private grid(): { x: number; y: number; cell: number } {
     const e = this.e;
-    const cell = Math.min(40, Math.floor((this.r.w - 40) / e.cols), Math.floor((this.r.h - 170 - CMP_H) / e.rows));
+    const cell = Math.min(this.inline ? 50 : 40, Math.floor((this.r.w - 40) / e.cols), Math.floor((this.r.h - 170 - CMP_H) / e.rows));
     return { x: this.r.x + (this.r.w - cell * e.cols) / 2, y: this.r.y + 70 + CMP_H, cell };
   }
   tapInside(x: number, y: number): void {
@@ -731,7 +734,7 @@ export class DrawerPanel extends Panel {
     // 抽屉：从下往上滑出
     const k = this.closing ? ease.inQuad(this.t) : ease.outCubic(this.t);
     ctx.fillStyle = `rgba(22,11,5,${this.dim * k})`;
-    ctx.fillRect(-400, -400, W + 800, H + 800);
+    ctx.fillRect(-2400, -400, W + 4800, H + 800);
     ctx.save();
     ctx.translate(0, (1 - k) * (H - this.r.y + 20));
     this.drawBody(ctx, time, real);
@@ -808,7 +811,7 @@ export class DrawerPanel extends Panel {
       y += 40;
     }
     text(ctx, '“' + e.hint + '”', r.x + r.w / 2, r.y + r.h - 26, { size: 14, weight: 800, color: C.inkSoft, maxW: r.w - 40 });
-    this.closeB.draw(ctx, time, real);
+    if (!this.inline) this.closeB.draw(ctx, time, real);
   }
 }
 
@@ -868,7 +871,7 @@ export class DetailPanel extends Panel {
     // 从装备位置弹出（scale 0.6→1，略超冲）
     const k = this.closing ? ease.inQuad(this.t) : this.t;
     ctx.fillStyle = `rgba(22,11,5,${this.dim * Math.min(1, k * 1.4)})`;
-    ctx.fillRect(-400, -400, W + 800, H + 800);
+    ctx.fillRect(-2400, -400, W + 4800, H + 800);
     const r = this.r;
     const s = this.closing ? 0.6 + 0.4 * k : 0.6 + 0.4 * ease.outBack(k);
     const cx = r.x + r.w / 2;
@@ -968,12 +971,20 @@ export class Overlays {
     for (const p of this.stack) p.update(dt);
     for (let i = this.stack.length - 1; i >= 0; i--) if (this.stack[i].done) this.stack.splice(i, 1);
   }
+  /** 宽布局：面板仍按 390 竖栏排，整体右移到画面中间 */
+  dx = 0;
   draw(ctx: CanvasRenderingContext2D, W: number, H: number, time: number, real: number): void {
+    if (!this.stack.length) return;
+    ctx.save();
+    ctx.translate(this.dx, 0);
     for (const p of this.stack) p.draw(ctx, W, H, time, real);
+    ctx.restore();
   }
   els(): UiEl[] {
     const t = this.top;
-    return t ? t.els() : [];
+    const out = t ? t.els() : [];
+    if (this.dx) for (const e of out) e.x += this.dx;
+    return out;
   }
 }
 

@@ -1,0 +1,35 @@
+{
+  "out": "marketing/taptap/video/trailer-landscape.mp4",
+  "size": [1920, 1080],
+  "fps": 60,
+  "bpm": 110,
+  "music": { "file": "src/assets/music/battle.m4a", "from": 84.01, "gain": 0.3 },
+  "sfxGain": 1.4,
+  "segments": [
+    { "note": "1 龙怒龙炎，我方血条见底", "src": "Lboss", "beats": [0, 4], "in": 7.70, "out": 9.85, "zoom": 1.18, "focus": [0.3, 0.45] },
+    { "note": "1 凤凰复活（慢放）", "src": "Lboss", "beats": [4, 6.5], "in": 10.15, "out": 10.95, "zoom": 1.18, "focus": [0.3, 0.45], "flash": 0.35, "kick": 0 },
+    { "note": "2 倒带回整理", "src": "Larrange", "gain": 2, "beats": [6.5, 8], "in": 0.2, "out": 4.1, "rewind": true },
+    { "note": "2 只剩一把剑，三栏全景", "src": "Larrange", "gain": 2, "beats": [8, 10], "in": 0, "out": 0.3, "kick": 0 },
+    { "note": "3 磨刀石、皮甲、木盾、月光石、手套，右栏数字跟着涨", "src": "Larrange", "gain": 2, "beats": [10, 17], "in": 0.3, "out": 4.1, "kick": 0 },
+    { "note": "4 商店铁剑叠上 ★★", "src": "Lmerge", "gain": 2, "beats": [17, 19.5], "in": 0.25, "out": 1.35, "kick": 0.06 },
+    { "note": "4 桌边 ★★ 叠上 ★★★", "src": "Lmerge", "gain": 2, "beats": [19.5, 22.5], "in": 1.35, "out": 2.6, "kick": 0 },
+    { "note": "5 拍火漆开战，转场到对阵", "src": "Lfight", "beats": [22.5, 25.5], "in": 0.25, "out": 1.9 },
+    { "note": "5 毒蛛倒下", "src": "Lfoe3", "beats": [25.5, 28.5], "in": 5.75, "out": 7.39, "kick": 0.06 },
+    { "note": "5 骷髅倒下", "src": "Lfoe4", "beats": [28.5, 31.5], "in": 7.95, "out": 9.59, "kick": 0.06 },
+    { "note": "5 食人魔狂暴", "src": "Lfoe5", "beats": [31.5, 34.5], "in": 6.6, "out": 8.24, "kick": 0.06 },
+    { "note": "5 黑骑士倒下", "src": "Lfoe8", "beats": [34.5, 37.5], "in": 9.45, "out": 11.09, "kick": 0.06 },
+    { "note": "6 古龙登场", "src": "Lboss", "beats": [37.5, 39.5], "in": 0.9, "out": 2.536 },
+    { "note": "6 复活后反打", "src": "Lboss", "beats": [39.5, 43], "in": 10.55, "out": 12.15, "kick": 0.06 },
+    { "note": "6 最后一击慢放", "src": "Lboss", "beats": [43, 44.5], "in": 12.15, "out": 12.45, "zoom": 1.2, "focus": [0.55, 0.45], "flash": 0.5, "kick": 0 },
+    { "note": "6 胜利", "src": "Lboss", "beats": [44.5, 48], "in": 12.45, "out": 14.35, "kick": 0 },
+    { "note": "7 标题字标", "src": "Ltitle", "beats": [48, 55], "in": 0, "out": 3.8, "zoom": 1.2, "focus": [0.5, 0.42], "flash": 0.4 }
+  ],
+  "captions": [
+    { "text": "要输了？", "size": 110, "beats": [0.1, 4], "y": 0.9 },
+    { "text": "怎么摆？", "size": 110, "beats": [8, 10], "y": 0.9 },
+    { "text": "摆对位置", "size": 110, "beats": [10.5, 17], "y": 0.9 },
+    { "text": "合成升星", "size": 110, "beats": [17.5, 22.5], "y": 0.9 },
+    { "text": "它们自己打", "size": 110, "beats": [26, 31.5], "y": 0.9 },
+    { "text": "打倒古龙", "size": 110, "beats": [40, 44.5], "y": 0.9 }
+  ]
+}

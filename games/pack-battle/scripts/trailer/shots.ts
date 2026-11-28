@@ -1,9 +1,11 @@
-// 宣传片镜头：每个镜头 = 摆局面 + 按帧排动作。坐标一律 CSS 像素（390×844 视口）。
+// 宣传片镜头：每个镜头 = 摆局面 + 按帧排动作。坐标一律 CSS 像素（竖屏 390×844 视口；横屏版见文件末尾 L 开头的镜头）。
 // 素材镜头比成片里用到的长，入出点在 edit.json 里挑。
 import type { Page } from 'playwright-core';
 
 export interface Ctx {
   page: Page;
+  /** 镜头名（也是素材文件名） */
+  name: string;
   g<A, R>(fn: (a: A) => R | Promise<R>, arg?: A): Promise<R>;
   /** 页面里执行一段代码；可用 G = window.__game、F = window.__film */
   game<R = unknown>(code: string): Promise<R>;
@@ -49,6 +51,11 @@ async function state(c: Ctx): Promise<{ bag: ItemS[]; stash: (ItemS | null)[]; p
   return c.game(`return G.state();`);
 }
 
+/** 触屏拖拽的上抬（逻辑 48 → CSS 像素，横屏时 stage.s ≠ 1） */
+async function touchLift(c: Ctx): Promise<number> {
+  return 48 * (await c.game<number>(`return G.quality().s;`));
+}
+
 /**
  * 把一件装备（背包或暂存里的 uid）拖到背包格 (tx, ty)：抓它形状里第一个实心格，
  * 松手点 = 目标格中心 + 触屏抬升。frames 是移动用的帧数。
@@ -81,7 +88,7 @@ export async function dragItem(
   const py = r.y + (gc[1] + 0.5) * (r.h / sh.length);
   const land = o.land ?? gc;
   const cell = await c.game<R>(`return G.cell(${tx + land[0]}, ${ty + land[1]});`);
-  const lift = 48 * (cell.w / cell.w); // 逻辑 48 = CSS 48（390 宽时 stage.s = 1）
+  const lift = await touchLift(c);
   const qx = cell.x + cell.w / 2;
   const qy = cell.y + cell.h / 2 + lift;
   const frames = o.frames ?? 24;
@@ -107,7 +114,7 @@ export async function dragCard(c: Ctx, slot: number, tx: number, ty: number, o: 
   const py = r.y + r.h * 0.42;
   const cell = await c.game<R>(`return G.cell(${tx}, ${ty});`);
   await c.game(`await F.press(${px}, ${py}, 5);`);
-  await c.game(`await F.moveTo(${cell.x + cell.w / 2}, ${cell.y + cell.h / 2 + 48}, ${o.frames ?? 24}, ${o.arc ?? 30});`);
+  await c.game(`await F.moveTo(${cell.x + cell.w / 2}, ${cell.y + cell.h / 2 + (await touchLift(c))}, ${o.frames ?? 24}, ${o.arc ?? 30});`);
   await c.game(`await F.release(${o.after ?? 10});`);
 }
 
@@ -162,7 +169,7 @@ function foe(round: number): Shot {
     name: 'foe' + round,
     async run(c) {
       await c.game(`G.skipTutorial(); G.gotoRound(${round}, 'mid'); await F.idle(90);`);
-      await c.game(`await F.begin('foe${round}', 40);`);
+      await c.game(`await F.begin('${c.name}', 40);`);
       await c.game(`await F.step(6);`);
       await fight(c, { speed: 2, tail: 30, maxFrames: 1200 });
       await c.game(`return await F.end();`);
@@ -179,7 +186,7 @@ export const SHOTS: Shot[] = [
         G.place('sword', 1, 0, 0, 1);
         G.give('whetstone', 1, 'stash'); G.give('leather', 1, 'stash'); G.give('buckler', 1, 'stash'); G.give('moonstone', 1, 'stash'); G.give('glove', 1, 'stash');`);
       await c.game(`F.setRot(${await uidOf(c, 'leather')}, 2); await F.idle(90);`);
-      await c.game(`await F.begin('arrange', 20);`);
+      await c.game(`await F.begin('${c.name}', 20);`);
       await c.game(`await F.step(12);`);
       await dragItem(c, await uidOf(c, 'whetstone'), 2, 2, { frames: 24, after: 36 });
       // 倒 T（rot 2）抓顶上那格，转两次后它在正 T 的底部中间 (1,1)
@@ -199,7 +206,7 @@ export const SHOTS: Shot[] = [
         F.setBag(['.SWW..', '.SWW..', 'GSM...', 'GLLL..', '.OL...'], { S: 'sword', W: 'buckler', G: 'glove', M: 'whetstone', L: 'leather', O: 'moonstone' });
         G.setShop(['sword', 'potion', 'moonstone', 'kris', 'cauldron']); G.setGold(4); G.give('sword', 2, 'stash');
         await F.idle(90);`);
-      await c.game(`await F.begin('merge', 20);`);
+      await c.game(`await F.begin('${c.name}', 20);`);
       await c.game(`await F.step(10);`);
       await dragCard(c, 0, 1, 1, { frames: 26, after: 40 });
       await report(c, 'merge1');
@@ -213,7 +220,7 @@ export const SHOTS: Shot[] = [
     name: 'rounds',
     async run(c) {
       await c.game(`G.skipTutorial(); G.gotoRound(1, 'mid'); await F.idle(60);`);
-      await c.game(`await F.begin('rounds', 20);`);
+      await c.game(`await F.begin('${c.name}', 20);`);
       for (let n = 1; n <= 10; n++) {
         await c.game(`G.gotoRound(${n}, 'mid'); await F.idle(50); await F.step(${n === 10 ? 40 : 8});`);
       }
@@ -225,7 +232,7 @@ export const SHOTS: Shot[] = [
     name: 'fight',
     async run(c) {
       await c.game(`G.skipTutorial(); G.gotoRound(7, 'mid'); await F.idle(90);`);
-      await c.game(`await F.begin('fight', 20);`);
+      await c.game(`await F.begin('${c.name}', 20);`);
       await c.game(`await F.step(20);`);
       await tapUi(c, 'btn.fight', 150);
       await c.game(`return await F.end();`);
@@ -241,7 +248,7 @@ export const SHOTS: Shot[] = [
     async run(c) {
       await c.game(`G.skipTutorial(); G.gotoRound(10, 'none'); F.setBag(${JSON.stringify(BOSS_BAG.layout)}, ${JSON.stringify(BOSS_BAG.legend)}); await F.idle(90);`);
       console.log('  sim', JSON.stringify(await c.game(`return G.simulate();`)));
-      await c.game(`await F.begin('boss', 40);`);
+      await c.game(`await F.begin('${c.name}', 40);`);
       await c.game(`await F.step(10);`);
       await fight(c, { speed: 2, tail: 120, maxFrames: 1800 });
       await c.game(`return await F.end();`);
@@ -283,9 +290,26 @@ export const SHOTS: Shot[] = [
     name: 'title',
     async run(c) {
       await c.game(`F.title(); await F.idle(2);`);
-      await c.game(`await F.begin('title', 10);`);
+      await c.game(`await F.begin('${c.name}', 10);`);
       await c.game(`await F.step(240);`);
       await c.game(`return await F.end();`);
     },
   },
 ];
+
+/** 横屏宣传片（TapTap 宣传片字段）：同样的局面按 1920×1080 视口重拍，游戏自动切横屏宽布局，采集 3840×2160 */
+const LANDSCAPE = ['arrange', 'merge', 'fight', 'foe3', 'foe4', 'foe5', 'foe8', 'boss', 'title'];
+for (const n of LANDSCAPE) {
+  const base = SHOTS.find((s) => s.name === n)!;
+  SHOTS.push({
+    ...base,
+    name: 'L' + n,
+    viewport: { w: 1920, h: 1080 },
+    dpr: 2,
+    async run(c) {
+      // 说明条正好在字幕位置，横屏版不画
+      await c.game(`F.clean(true);`);
+      await base.run(c);
+    },
+  });
+}

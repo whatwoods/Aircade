@@ -482,7 +482,7 @@ export class ArrangeController {
     }
     const dest = quickBuyDest(run, slot, merge);
     if (!dest) {
-      showToast('桌边已满', 195, gs.L.stashArea.y - 6, C.bad);
+      showToast('桌边已满', gs.L.stashArea.x + gs.L.stashArea.w / 2, gs.L.stashArea.y - 6, C.bad);
       sfx('noGold');
       gs.showHint('sell');
       return;
@@ -492,7 +492,7 @@ export class ArrangeController {
     const box = gs.shopV.itemBox(gs.L, slot, id);
     const r = buy(run, slot, dest);
     if (!r.ok) {
-      showToast(r.reason, 195, gs.L.stashArea.y - 6, C.bad);
+      showToast(r.reason, gs.L.stashArea.x + gs.L.stashArea.w / 2, gs.L.stashArea.y - 6, C.bad);
       return;
     }
     this.afterBuy(slot, price, box.cx, box.cy);
@@ -737,7 +737,7 @@ export class ArrangeController {
         const g = gs.bagRect();
         const sh = shapeOf(d.id, d.rot);
         this.crosses.push({ x: g.gx + (z.x + sh.w / 2) * g.cell, y: g.gy + (z.y + sh.h / 2) * g.cell, t: 0 });
-        if (z.reason) showToast(z.reason, 195, g.y - 4, C.bad);
+        if (z.reason) showToast(z.reason, g.x + g.w / 2, g.y - 4, C.bad);
         if (gs.tut.step === 2 && d.id === 'whetstone') gs.tut.wrong = true;
       }
       this.flyBack(true);
@@ -747,7 +747,7 @@ export class ArrangeController {
     if (d.src.kind === 'card') r = buy(run, slot, dest);
     else r = move(run, d.src.uid, dest);
     if (!r.ok) {
-      showToast(r.reason, 195, gs.L.bag.y - 4, C.bad);
+      showToast(r.reason, gs.L.cx, gs.L.bag.y - 4, C.bad);
       this.flyBack(true);
       return;
     }

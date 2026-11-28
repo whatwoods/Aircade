@@ -16,14 +16,19 @@ export function drawBand(ctx: CanvasRenderingContext2D, band: Rect, glass: Rect,
   ctx.globalAlpha *= alpha;
   const cy = band.y + band.h / 2;
   // 两侧墨笔 VS 笔触
-  drawSprite(ctx, vsStroke(150), 12, cy - 10);
-  ctx.save();
-  ctx.translate(378, cy + 10);
-  ctx.scale(-1, -1);
-  drawSprite(ctx, vsStroke(150), 0, 0);
-  ctx.restore();
-  text(ctx, 'VS', glass.x - 30, cy + 2, { size: 22, family: HAND, color: C.paper, stroke: C.ink, strokeW: 4, alpha: 0.85 });
-  text(ctx, 'VS', glass.x + glass.w + 30, cy + 2, { size: 22, family: HAND, color: C.paper, stroke: C.ink, strokeW: 4, alpha: 0.85 });
+  // 宽布局两侧是背包，不画笔触
+  if (band.w <= 400) {
+    drawSprite(ctx, vsStroke(150), band.x + 12, cy - 10);
+    ctx.save();
+    ctx.translate(band.x + band.w - 12, cy + 10);
+    ctx.scale(-1, -1);
+    drawSprite(ctx, vsStroke(150), 0, 0);
+    ctx.restore();
+  }
+  if (band.w <= 400) {
+    text(ctx, 'VS', glass.x - 30, cy + 2, { size: 22, family: HAND, color: C.paper, stroke: C.ink, strokeW: 4, alpha: 0.85 });
+    text(ctx, 'VS', glass.x + glass.w + 30, cy + 2, { size: 22, family: HAND, color: C.paper, stroke: C.ink, strokeW: 4, alpha: 0.85 });
+  } else if (remain >= 0) text(ctx, 'VS', glass.x + glass.w / 2, glass.y - 24, { size: 26, family: HAND, color: C.paper, stroke: C.ink, strokeW: 4, alpha: 0.85 });
   // 沙漏
   drawHourglass(ctx, glass, remain, storm, time);
   ctx.restore();

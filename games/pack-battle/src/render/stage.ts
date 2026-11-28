@@ -3,6 +3,11 @@ import { QUALITY } from '../config.ts';
 import { readSafe as yoolaSafe, viewport as yoolaViewport } from '../platform/yoola/viewport.ts';
 
 export const LW = 390;
+/** 宽高比达到这个值才切横屏宽布局（之下仍是居中竖栏 + 桌面摆件） */
+export const WIDE_ASPECT = 1.45;
+/** 宽布局逻辑宽度的下限 / 上限（更宽的屏幕两侧留桌面） */
+const WIDE_MIN_W = 1300;
+const WIDE_MAX_W = 1560;
 
 export const stage = {
   canvas: null as unknown as HTMLCanvasElement,
@@ -17,9 +22,17 @@ export const stage = {
   ox: 0,
   oy: 0,
   desktop: false,
+  /** 逻辑宽度：竖屏 / 窄桌面 = 390；横屏宽布局按视口比例展开 */
+  W: 390,
+  /** 横屏宽布局（视口宽高比 ≥ WIDE_ASPECT 且当前场景支持） */
+  wide: false,
+  /** 当前场景是否支持宽布局（main.ts 每帧按场景设置） */
+  allowWide: false,
   safe: { t: 0, r: 0, b: 0, l: 0 },
   /** 拍摄模式（仅调试）：不受像素总量上限约束 */
   film: false,
+  /** 拍摄模式：不画选中装备的说明条（给宣传片字幕让位） */
+  filmClean: false,
   /** 每次尺寸变化 +1，用于缓存失效 */
   version: 0,
 };
@@ -64,23 +77,31 @@ export function resizeStage(): boolean {
   const aw = vw - l - r;
   const ah = vh - t - b;
   const desktop = aw / ah > 0.75;
+  const wide = !__YOOLA__ && stage.allowWide && aw / ah >= WIDE_ASPECT;
   let s: number;
   let H: number;
-  if (desktop) {
+  let W = LW;
+  if (wide) {
+    s = Math.min(ah / 844, aw / WIDE_MIN_W, 1.6);
+    W = Math.min(WIDE_MAX_W, aw / s);
+    H = Math.min(1000, ah / s);
+  } else if (desktop) {
     s = Math.min(ah / 844, 1.4);
     H = 844;
   } else {
     s = Math.min(aw / LW, ah / 760);
     H = Math.max(760, Math.min(960, ah / s));
   }
-  const changed = vw !== stage.vw || vh !== stage.vh || dpr !== stage.dpr || s !== stage.s || H !== stage.H || stage.version === 0;
+  const changed = vw !== stage.vw || vh !== stage.vh || dpr !== stage.dpr || s !== stage.s || H !== stage.H || W !== stage.W || stage.version === 0;
   stage.vw = vw;
   stage.vh = vh;
   stage.dpr = dpr;
   stage.desktop = desktop;
+  stage.wide = wide;
+  stage.W = W;
   stage.s = s;
   stage.H = H;
-  stage.ox = l + (aw - LW * s) / 2;
+  stage.ox = l + (aw - W * s) / 2;
   stage.oy = t + (ah - H * s) / 2;
   const cw = Math.round(vw * dpr);
   const ch = Math.round(vh * dpr);
@@ -118,9 +139,9 @@ export function setGameTransform(ctx: CanvasRenderingContext2D, dx = 0, dy = 0, 
     const c = Math.cos(rot) * k;
     const sn = Math.sin(rot) * k;
     // 以游戏区中心为轴旋转
-    const cx = (stage.ox + (LW * stage.s) / 2 + dx) * stage.dpr;
+    const cx = (stage.ox + (stage.W * stage.s) / 2 + dx) * stage.dpr;
     const cy = (stage.oy + (stage.H * stage.s) / 2 + dy) * stage.dpr;
-    const hx = LW / 2;
+    const hx = stage.W / 2;
     const hy = stage.H / 2;
     ctx.setTransform(c, sn, -sn, c, cx - c * hx + sn * hy, cy - sn * hx - c * hy);
   }

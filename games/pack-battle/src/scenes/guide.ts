@@ -4,7 +4,7 @@ import { ease } from '../core/tween.ts';
 import { shapeOf } from '../game/shapes.ts';
 import { TUT_TEXT } from '../game/tutorial.ts';
 import type { Rect } from '../render/layout.ts';
-import { LW, stage } from '../render/stage.ts';
+import { stage } from '../render/stage.ts';
 import { drawItemAt } from '../render/sprites.ts';
 import { drawBubble, drawHand, spotlight } from '../render/ui/widgets.ts';
 import type { GameScene } from './gameScene.ts';
@@ -58,6 +58,7 @@ export class Guide {
     ctx.save();
     ctx.globalAlpha *= a;
     const bubbleY = L.bubbleY - 34;
+    const cx = L.cx;
     const appear = Math.min(1, this.bubbleT / 0.25);
     if (t.step === 1 || t.step === 2) {
       const id = t.step === 1 ? 'sword' : 'whetstone';
@@ -66,11 +67,11 @@ export class Guide {
       if (si >= 0) holes.push(PAD(L.cards[si], 6));
       const st = gs.run.stash.findIndex((x) => x && x.id === id);
       if (st >= 0) holes.push(PAD(L.stash[st], 4));
-      if (t.praise <= 0) spotlight(ctx, LW, stage.H, holes, 0.55);
+      if (t.praise <= 0) spotlight(ctx, stage.W, stage.H, holes, 0.55);
       let msg = TUT_TEXT[t.step];
       if (t.step === 2 && t.praise > 0) msg = '相邻的装备会互相加成！';
       else if (t.step === 2 && t.wrong) msg = '要和剑挨着（共享一条边）';
-      drawBubble(ctx, msg, 195, bubbleY, 320, [195, bubbleY + 26], appear);
+      drawBubble(ctx, msg, cx, bubbleY, 320, [cx, bubbleY + 26], appear);
       if (!dragging && t.praise <= 0) {
         // 手从卡片（或桌边）拖一个虚影到目标格
         let sx = 0;
@@ -118,7 +119,7 @@ export class Guide {
         ctx.restore();
       }
     } else if (t.step === 3) {
-      drawBubble(ctx, TUT_TEXT[3], 195, bubbleY, 320, [195, bubbleY + 26], appear);
+      drawBubble(ctx, TUT_TEXT[3], cx, bubbleY, 320, [cx, bubbleY + 26], appear);
       const sword = gs.run.bag.find((x) => x.id === 'sword') ?? gs.run.bag[0];
       if (sword && !dragging) {
         const v = gs.views.get(sword.uid);
@@ -133,7 +134,7 @@ export class Guide {
       if (gs.nextB.visible) gs.nextB.draw(ctx, time, real);
     } else if (t.step === 4) {
       const msg = TUT_TEXT[4].replace('{gold}', String(gs.run.gold));
-      drawBubble(ctx, msg, 195, bubbleY, 320, [195, bubbleY + 26], appear);
+      drawBubble(ctx, msg, cx, bubbleY, 320, [cx, bubbleY + 26], appear);
       const f = L.fight;
       const bob = Math.sin(time * 6) * 6;
       drawHand(ctx, f.x + f.w * 0.62, f.y + f.h * 0.55 + bob, 0, 3);
@@ -142,7 +143,7 @@ export class Guide {
         const pr = this.firstRing();
         if (pr) {
           const by = pr.y - 64;
-          drawBubble(ctx, TUT_TEXT[5], 195, Math.max(gs.B.band.y + 8, by - 10), 300, [pr.x, pr.y - 18], appear);
+          drawBubble(ctx, TUT_TEXT[5], gs.B.cx, Math.max(gs.B.band.y + 8, by - 10), 300, [pr.x, pr.y - 18], appear);
           // 指向冷却环的箭头
           ctx.save();
           ctx.strokeStyle = '#fff3c4';
@@ -161,7 +162,7 @@ export class Guide {
         }
       }
     } else if (t.step === 6 && gs.phase === 'arrange') {
-      drawBubble(ctx, TUT_TEXT[6], 195, bubbleY, 320, [195, bubbleY + 26], appear);
+      drawBubble(ctx, TUT_TEXT[6], cx, bubbleY, 320, [cx, bubbleY + 26], appear);
       const si = this.shopIndex('sword');
       const sword = gs.run.bag.find((x) => x.id === 'sword' && x.lv === 1);
       if (si >= 0 && sword && !dragging) {

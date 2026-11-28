@@ -665,6 +665,7 @@ export const ENEMIES: EnemyDef[] = [ /* 3.7 表 */ ];
 - 用 CSS 读取 `env(safe-area-inset-*)`，得到可用区域 aw × ah。
 - **手机**（aw/ah ≤ 0.75）：缩放 s = min(aw/390, ah/760)；逻辑高度 Hlog = clamp(ah/s, 760, 960)。逻辑宽度固定 390。
 - **桌面**（aw/ah > 0.75）：s = min(ah/844, 1.4)，Hlog = 844，游戏区水平居中。
+- **横屏宽布局**（只在局内，aw/ah ≥ 1.45，快手端不用）：s = min(ah/844, aw/1300, 1.6)，逻辑宽 W = min(1560, aw/s)，Hlog = min(1000, ah/s)。标题、结局仍是居中竖栏。见 §6.11。
 - 下面的坐标都按 **Hlog = 844** 给出。Hlog 在 760–844 之间时，按比例压缩"弹性间距"（每组之间的空隙和底部留白），商店卡高度 122→110；Hlog > 844 时，多出的高度分配到弹性间距里。
 - 游戏区外面是同一张木桌背景的延伸（不是白边，也不是黑边）。
 - canvas 铺满视口，DPR 上限 2；如果总像素数 > 420 万，自动降低 DPR。
@@ -787,6 +788,14 @@ export const ENEMIES: EnemyDef[] = [ /* 3.7 表 */ ];
   - 右边：一根蜡烛（火焰每帧动画，带动周围暖光 ±4% 闪烁）、墨水瓶和羽毛笔、散落的金币和两颗骰子。
 - 道具缓存在背景层，只有烛火每帧重画。
 - 鼠标悬停时 canvas 的 `cursor` 切换为 grab / grabbing / pointer；键盘快捷键见 §6.4。
+
+**横屏宽布局**（`layout.ts` 的 `arrangeLayoutWide` / `battleLayoutWide`）：局内在 16:9、16:10 这类横屏上不再是窄竖栏，而是铺满整张桌子。`stage.W` 是逻辑宽（竖屏恒为 390），`stage.wide` 标记是否在用；`main.ts` 每帧按当前场景设 `stage.allowWide`，只有局内场景切宽布局。
+
+- 整理：左栏 = 行商摊位、桌边（尺寸和竖屏相同）+ **冒险路线**（十站竖排：头像、名字、血量，当前站蜡红底，打过的变淡打勾）；中间 = 放大的背包（格最大 96，按中间栏宽和高度取小）、开战 / 撤销 / 跳过一排、装备说明条，整组垂直居中；右栏 = **对手档案**常驻（复用敌人抽屉的绘制：生命 / 每秒伤害 / 每秒防护对比、敌人背包、词缀、装备清单，点敌人装备看效果）。竖屏的敌情卡和抽屉在宽布局不出现。背包、回合变了档案就重建。
+- 战斗：一排从左到右 我方背包 | 沙漏 | 敌人立牌 | 敌人背包（两边格一样大，最大 80），血条在各自背包上方，结算缎带、继续按钮在沙漏下方；整组垂直居中。
+- 弹窗仍按 390 竖栏排，`Overlays.dx` 把整组平移到画面中间，输入坐标减掉同样的偏移；暗幕铺满全宽。
+- 场景里原先写死的 195 / 390 换成布局的 `cx`（整理 = 背包中心、战斗 = 沙漏中心）或 `stage.W`。
+- 截图检查：`npx tsx scripts/wide-shots.ts <目录> 1920x1080 1440x900 1280x720 390x844`（需开着 dev 服务器），每个尺寸出整理、选中装备、战斗、结算四张。
 
 ---
 
@@ -987,6 +996,8 @@ URL 参数：
 - **API**：`enter(dpr)`、`idle(n)`（不录、空转 n 帧）、`begin(name, maxSec)` / `step(n)` / `end()`、`press/moveTo/release/tap`（CSS 坐标，按帧推进，叠画手指圆点）、`rotate()`、`setBag(layout, legend)`、`setRot(uid, rot)`、`title()`、`snap(name)`（当前画面存 PNG）、`logo(name)`（标题横幅字标，透明 PNG）、`ticks`（拍摄模式累计帧数）。没在录时 `step` 等同空转，可用来彩排。
 
 宣传片流水线（`marketing/trailer/plan.md`）：`pnpm trailer:shoot [镜头…]` → `marketing/trailer/raw/*.mov`；`pnpm trailer:captions` 渲染字幕 PNG；`pnpm trailer:edit` 按 `scripts/trailer/edit.json`（按 110 BPM 的拍子排段落、入出点、推镜、白闪、倒带、字幕）出 `pack-battle-20s.mp4` 和无字幕版；`pnpm trailer:cover` 按 600×800 视口重演龙战、停在复活前血条 9/102 那一帧，叠字标、「要输了？」和血条红圈，出 3:4 封面 `cover-3x4.jpg`（1080×1440）。`scripts/trailer/find-boss.ts` 用模拟器挑「龙炎打到见底 → 凤凰复活 → 反杀」的第 10 轮背包。
+
+横屏宣传片（TapTap「宣传片」字段，方案 `marketing/trailer/plan-landscape.md` v0.2）：`pnpm trailer:landscape` 一条命令约 3 分钟。镜头是竖屏版同名镜头加 `L` 前缀（`Larrange`、`Lmerge`、`Lfight`、`Lfoe3/4/5/8`、`Lboss`、`Ltitle`），按 1920×1080 视口、DPR 2（画布 3840×2160）重拍，游戏自动切横屏宽布局；开拍前 `F.clean(true)` 关掉选中装备的说明条（它和底部字幕同位）。触屏拖拽的上抬按 `48 × stage.s` 换算成 CSS 像素（横屏 stage.s ≈ 1.28）。剪辑表 `scripts/trailer/edit-landscape.json`（17 段 55 拍，110 BPM，battle 曲 84 秒起），出 `marketing/taptap/video/trailer-landscape.mp4` 和无字幕版：30.00 秒，1920×1080，60fps，-15.8 LUFS，真峰值 -1.2 dBFS。`edit.ts` / `captions.ts` 第一个参数是剪辑表文件名（默认竖屏 `edit.json`），字幕 PNG 分目录存在 `caps/<剪辑表名>/`；混音末尾加了 `alimiter`（loudnorm 单遍会冲到 +1 dBFS 真峰值）。不填镜头名的 `pnpm trailer:shoot` 只拍竖屏镜头。
 
 ---
 
@@ -1475,9 +1486,9 @@ URL 参数：
 | 目录 | 内容 |
 |---|---|
 | `icon/` | 终版图标 `icon.png`（1024）、提示词、生成记录；`pnpm icons` 的唯一来源 |
-| `taptap/` | 商店横幅 `banner/`、截图 `screenshots/`（v1.10 实机截图，780×1688：标题页、第 7 轮整理、第 7 轮战斗、第 10 轮备战对比、古龙龙怒；Playwright 驱动开发服务器 + `__game` 摆局面，隐藏调试浮层）、文案 `copy/` |
+| `taptap/` | 商店横幅 `banner/`、截图 `screenshots/`（v1.10 实机截图，780×1688：标题页、第 7 轮整理、第 7 轮战斗、第 10 轮备战对比、古龙龙怒；Playwright 驱动开发服务器 + `__game` 摆局面，隐藏调试浮层）、文案 `copy/`、实机录屏 `video/gameplay-demo.mp4`（19 秒，1080×2338，60fps，无字幕无推镜：宣传片拍摄模式重拍 `arrange`、`merge`、`foe5` 三个镜头直接拼接，`node scripts/trailer/shoot.ts arrange merge foe5` 后用 ffmpeg concat）。v1.10 已用 `taptap-cli` 上传到 TapTap 资料草稿：H5 包 1.10.0 设为主包、5 张截图、终版图标、横幅 `banner/banner-final.jpg`（v1.10 按终版图标的行囊重画，GPT Image 参考图标 + 旧横幅 + 实机截图，两版选 B；旧方包横幅归档到 `_archive/taptap-banner-v1/`）、简介 / 开发者的话 / 推荐语（取 `copy.md`）、首页推荐素材选宣传图、实机录屏（配游戏原曲：整理段 arrange、首领战 boss，-16 LUFS）、宣传片 `video/trailer-landscape.mp4`（横屏 30 秒带字幕版，视频 ID 6168386，写入 `trailer` 字段；写入后后台把「1:1 宣传图」`square_promo_image` 变成必填，≥1440×1440：按横幅场景用 GPT Image 出两版方图选 A，`square/square-final.jpg` 1440×1440 已上传写入） |
 | `yoola/` | 快手分享图 `share.png`、加载图 `loading.png` 的终版源图与提示词 |
 | `title-bag/` | 标题页行囊终版源图 `bag.png` 与提示词 |
-| `trailer/` | 20 秒宣传片、3:4 封面、拍摄计划 |
+| `trailer/` | 20 秒竖屏宣传片、3:4 封面、竖屏 / 横屏拍摄方案、横屏分镜关键帧 `storyboard-landscape/`（横屏成片在 `taptap/video/trailer-landscape.mp4`） |
 | `_archive/` | 没选上的候选图、旧版、参考图，只留作回溯 |
 

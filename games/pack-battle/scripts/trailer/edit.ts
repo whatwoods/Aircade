@@ -1,4 +1,4 @@
-// 按剪辑表出片：node scripts/trailer/edit.ts [--nocap]
+// 按剪辑表出片：node scripts/trailer/edit.ts [剪辑表.json] [--nocap]（默认 edit.json = 竖屏 20 秒版）
 // 每段 = 素材 [in, out] 塞进 [beats] 拍（自动算变速）+ 冲击推镜 + 白闪 / 倒带；音效跟着变速变调；
 // 叠背景音乐（按拍对齐）和字幕 PNG（scripts/trailer/captions.ts 预先渲染）。
 import { execFileSync } from 'node:child_process';
@@ -33,7 +33,9 @@ interface Edit {
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const NOCAP = process.argv.includes('--nocap');
-const E = JSON.parse(readFileSync(join(ROOT, 'scripts/trailer/edit.json'), 'utf8')) as Edit;
+const EDIT = process.argv.slice(2).find((a) => a.endsWith('.json')) ?? 'edit.json';
+const E = JSON.parse(readFileSync(join(ROOT, 'scripts/trailer', EDIT), 'utf8')) as Edit;
+const CAPS = join(ROOT, 'marketing/trailer/caps', EDIT.replace(/\.json$/, ''));
 // --nocap：无字幕版（平台自带字幕时用）
 if (NOCAP) {
   E.captions = [];
@@ -88,7 +90,7 @@ E.segments.forEach((s, k) => {
   const xexpr = `max(0,min(in_w-${W},${fx}*in_w-${W / 2}))`;
   const yexpr = `max(0,min(in_h-${H},${fy}*in_h-${H / 2}))`;
   const v: string[] = [`trim=start=${f(s.in)}:end=${f(s.out)}`, 'setpts=PTS-STARTPTS'];
-  if (s.rewind) v.push(`select='not(mod(n\\,5))'`, 'scale=1080:-2', 'reverse', 'setpts=N/(12*TB)', 'hue=s=0.45', 'noise=alls=18:allf=t');
+  if (s.rewind) v.push(`select='not(mod(n\\,5))'`, `scale=${Math.min(W, H)}:-2`, 'reverse', 'setpts=N/(12*TB)', 'hue=s=0.45', 'noise=alls=18:allf=t');
   else v.push(`setpts=PTS/${f(speed)}`);
   v.push(`fps=${FPS}`, `trim=end_frame=${nf}`, `tpad=stop_mode=clone:stop=${nf}`, `trim=end_frame=${nf}`, 'setpts=PTS-STARTPTS');
   v.push(
@@ -114,7 +116,7 @@ let last = '[cv]';
 E.captions.forEach((c, k) => {
   const t0 = c.beats[0] * B;
   const d = (c.beats[1] - c.beats[0]) * B;
-  const idx = addInput('-loop', '1', '-framerate', String(FPS), '-t', f(d), '-i', join(ROOT, 'marketing/trailer/caps', k + '.png'));
+  const idx = addInput('-loop', '1', '-framerate', String(FPS), '-t', f(d), '-i', join(CAPS, k + '.png'));
   graph.push(
     `[${idx}:v]format=rgba,scale=w='trunc(iw*(1+0.6*pow(max(0,1-t/0.12),2))/2)*2':h=-2:eval=frame,fade=out:st=${f(d - 0.1)}:d=0.1:alpha=1,setpts=PTS+${f(t0)}/TB[cap${k}]`,
   );
@@ -125,7 +127,7 @@ E.captions.forEach((c, k) => {
 const musicIdx = addInput('-ss', f(E.music.from), '-t', f(total), '-i', join(ROOT, E.music.file));
 graph.push(`[${musicIdx}:a]aresample=${SR},volume=${E.music.gain},afade=t=out:st=${f(total - 0.35)}:d=0.35[mus]`);
 graph.push(`[ca]volume=${E.sfxGain}[sfx]`);
-graph.push(`[sfx][mus]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=${SR}[aout]`);
+graph.push(`[sfx][mus]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=${SR},alimiter=limit=0.66:level=false[aout]`);
 
 const args = [
   '-y', '-loglevel', 'error', ...inputs,

@@ -1,7 +1,7 @@
 // 木桌背景：半分辨率木纹 + 板缝 + 木节 + 暖灯 + 暗角（按视口缓存）；战斗时远端更暗；首领红灯
 import { C } from '../kit.ts';
 import { hashf } from '../noise.ts';
-import { LW, stage } from '../stage.ts';
+import { stage } from '../stage.ts';
 import { makeCanvas } from '../text.ts';
 import { woodField } from '../textures.ts';
 import { drawDesktopDecor, drawCandleFlame, decorLayout } from './desktopDecor.ts';
@@ -69,7 +69,7 @@ function build(): HTMLCanvasElement {
   // 桌面装饰（桌面模式两侧）
   if (stage.desktop) drawDesktopDecor(ctx);
   // 暖灯（soft-light 18%）
-  const lx = cssX(LW / 2);
+  const lx = cssX(stage.W / 2);
   const ly = cssY(300);
   const R = Math.max(vw, vh) * 0.75;
   ctx.save();

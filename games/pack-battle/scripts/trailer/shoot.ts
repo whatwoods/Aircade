@@ -1,5 +1,5 @@
 // 宣传片采集：起 Vite → Playwright 开 Chrome（390×844）→ 游戏内拍摄模式逐帧录制每个镜头
-// 用法：node scripts/trailer/shoot.ts [镜头名 ...]（不填 = 全部）
+// 用法：node scripts/trailer/shoot.ts [镜头名 ...]（不填 = 竖屏版全部镜头）
 // 输出：marketing/trailer/raw/<镜头>.mov（H.264 + 游戏音效 PCM，60fps）
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,7 +17,8 @@ export const DPR = 4;
 
 mkdirSync(RAW, { recursive: true });
 const want = process.argv.slice(2);
-const list = want.length ? SHOTS.filter((s) => want.includes(s.name)) : SHOTS;
+// 不填 = 竖屏版全部镜头；横屏版（L 开头）用 pnpm trailer:landscape
+const list = want.length ? SHOTS.filter((s) => want.includes(s.name)) : SHOTS.filter((s) => !s.name.startsWith('L'));
 if (!list.length) throw new Error('没有这些镜头：' + want.join(' '));
 
 const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: PORT, strictPort: true }, logLevel: 'warn' });
@@ -46,6 +47,7 @@ try {
     const size = await page.evaluate((d) => (window as any).__film.enter(d), shot.dpr ?? DPR);
     const ctx: Ctx = {
       page,
+      name: shot.name,
       g: (fn, arg) => page.evaluate(fn as any, arg) as any,
       game: (code) => page.evaluate(`(async () => { const G = window.__game, F = window.__film; ${code} })()`) as any,
     };

@@ -15,6 +15,7 @@ import { popup } from '../render/fx/popups.ts';
 import { shake, tier } from '../render/fx/shake.ts';
 import { C, TAG_COLOR, drawGoldCoin } from '../render/kit.ts';
 import { enemyBagRect, type BagRect, type Rect } from '../render/layout.ts';
+import { stage } from '../render/stage.ts';
 import { drawEnemyBadge, drawPlayerBadge } from '../render/portraits.ts';
 import { text } from '../render/text.ts';
 import { drawStamp, showToast } from '../render/ui/widgets.ts';
@@ -112,7 +113,7 @@ export class BattleController {
   }
 
   layout(): void {
-    const r = enemyBagRect(this.gs.B.enemyBagArea, this.e.cols, this.e.rows);
+    const r = enemyBagRect(this.gs.B.enemyBagArea, this.e.cols, this.e.rows, this.gs.B.enemyCell);
     Object.assign(this.egBase, r);
   }
 
@@ -260,7 +261,7 @@ export class BattleController {
     }
     if (this.fireSweep >= 0) {
       this.fireSweep += dt / 0.5;
-      if (this.fireSweep < 1 && Math.random() < 0.8) emit('flame', 390 * this.fireSweep, gs.B.playerBag.y + Math.random() * gs.B.playerBag.h, 1, { speed: 40, life: 0.6, angle: -Math.PI / 2 });
+      if (this.fireSweep < 1 && Math.random() < 0.8) emit('flame', stage.W * this.fireSweep, gs.B.playerBag.y + Math.random() * gs.B.playerBag.h, 1, { speed: 40, life: 0.6, angle: -Math.PI / 2 });
       if (this.fireSweep > 1.2) this.fireSweep = -1;
     }
     const pb = this.pb;
@@ -537,7 +538,7 @@ export class BattleController {
         this.barCenter(e.side, TMP);
         emit('flame', TMP.x, TMP.y, 30, { speed: 180, life: 0.9, ui: true });
         emit('confetti', TMP.x, TMP.y, 20, { color: C.goldLight, speed: 200, life: 1, ui: true });
-        popup('涅槃！', 195, gs.B.band.y + gs.B.band.h / 2, C.goldLight, 34, { ui: true, cn: true, life: 1.2 });
+        popup('涅槃！', gs.B.cx, gs.B.band.y + gs.B.band.h / 2, C.goldLight, 34, { ui: true, cn: true, life: 1.2 });
         if (e.uid !== undefined) this.consumed.add(e.uid);
         break;
       }
@@ -572,7 +573,7 @@ export class BattleController {
         this.stormBanner = 0;
         sfx('storm');
         tier('T2', false);
-        for (let i = 0; i < 10; i++) emit('dust', i < 5 ? 0 : 390, gs.B.band.y + Math.random() * 300, 1, { color: '#cdb27a', speed: 120, angle: i < 5 ? 0 : Math.PI, life: 1.4 });
+        for (let i = 0; i < 10; i++) emit('dust', i < 5 ? 0 : stage.W, gs.B.band.y + Math.random() * 300, 1, { color: '#cdb27a', speed: 120, angle: i < 5 ? 0 : Math.PI, life: 1.4 });
         break;
       }
       case 'end': {
@@ -614,7 +615,7 @@ export class BattleController {
       const it = gs.run.bag.find((b) => b.uid === u);
       if (it) {
         const info = describe(it.id, it.lv, gs.syn.derived.get(u));
-        showToast(ITEMS[it.id].name + '：' + info.effect, 195, y - 40);
+        showToast(ITEMS[it.id].name + '：' + info.effect, gs.B.cx, y - 40);
       }
       return;
     }
@@ -627,7 +628,7 @@ export class BattleController {
         const it = this.eItems.find((b) => b.uid === eu);
         if (it) {
           const info = describe(it.id, it.lv, this.eSyn.derived.get(eu));
-          showToast(ITEMS[it.id].name + '：' + info.effect, 195, y + 50);
+          showToast(ITEMS[it.id].name + '：' + info.effect, gs.B.cx, y + 50);
         }
       }
     }
@@ -729,7 +730,7 @@ export class BattleController {
     for (const s of this.stamps) {
       const st = Math.min(1, s.t / 0.12);
       const a = s.t > 1.1 ? Math.max(0, 1 - (s.t - 1.1) / 0.3) : 1;
-      drawStamp(ctx, s.s, 195, s.y, s.size, s.color, -0.1, a, 2 - st);
+      drawStamp(ctx, s.s, gs.B.cx, s.y, s.size, s.color, -0.1, a, 2 - st);
     }
     if (this.stormBanner >= 0) {
       const t = this.stormBanner;
@@ -738,12 +739,12 @@ export class BattleController {
       ctx.save();
       ctx.globalAlpha *= a;
       ctx.fillStyle = 'rgba(60,36,14,0.8)';
-      ctx.fillRect(0, cy - 20, 390, 40);
-      text(ctx, '风暴来袭', 195, cy + 1, { size: 24, weight: 900, color: '#ffd8a0', stroke: C.ink, strokeW: 4, spacing: 8 });
+      ctx.fillRect(0, cy - 20, stage.W, 40);
+      text(ctx, '风暴来袭', stage.W / 2, cy + 1, { size: 24, weight: 900, color: '#ffd8a0', stroke: C.ink, strokeW: 4, spacing: 8 });
       ctx.restore();
     }
     if (this.ribbonK > 0 && gs.outcome) {
-      drawResultRibbon(ctx, 195, B.band.y + B.band.h / 2, gs.outcome.win, this.ribbonK, time);
+      drawResultRibbon(ctx, B.cx, B.band.y + B.band.h / 2, gs.outcome.win, this.ribbonK, time);
       if (!gs.outcome.ending) this.drawRewardLine(ctx, B.band.y + B.band.h / 2 + 38, gs.outcome.win);
     }
   }
@@ -763,7 +764,7 @@ export class BattleController {
     const w = tw + 44;
     ctx.save();
     ctx.globalAlpha *= k;
-    ctx.translate(195, y + (1 - k) * -10);
+    ctx.translate(this.gs.B.cx, y + (1 - k) * -10);
     ctx.fillStyle = 'rgba(43,29,20,0.88)';
     ctx.strokeStyle = C.goldDark;
     ctx.lineWidth = 1.5;

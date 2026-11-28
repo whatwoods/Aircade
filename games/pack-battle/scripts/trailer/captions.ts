@@ -1,4 +1,4 @@
-// 渲染字幕 PNG：node scripts/trailer/captions.ts → marketing/trailer/caps/<n>.png
+// 渲染字幕 PNG：node scripts/trailer/captions.ts [剪辑表.json] → marketing/trailer/caps/<剪辑表名>/<n>.png
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,8 +6,9 @@ import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const OUT = join(ROOT, 'marketing/trailer/caps');
-const edit = JSON.parse(readFileSync(join(ROOT, 'scripts/trailer/edit.json'), 'utf8')) as { captions: { text: string; size: number }[] };
+const EDIT = process.argv[2] ?? 'edit.json';
+const OUT = join(ROOT, 'marketing/trailer/caps', EDIT.replace(/\.json$/, ''));
+const edit = JSON.parse(readFileSync(join(ROOT, 'scripts/trailer', EDIT), 'utf8')) as { captions: { text: string; size: number }[] };
 mkdirSync(OUT, { recursive: true });
 const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 5198, strictPort: true }, logLevel: 'warn' });
 await server.listen();
