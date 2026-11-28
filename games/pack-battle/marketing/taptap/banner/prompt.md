@@ -1,0 +1,12 @@
+Use your built-in image_gen tool to create 2 promotional banners for the game 行囊对决. Save them as banner-a.png and banner-b.png in this directory. Each image MUST have an exact 16:9 aspect ratio; request size 2048x1152 and do not crop or pad to any other ratio.
+
+Attached references:
+1. ref-icon.png — the game's FINAL app icon. The bag in the banner MUST be THE SAME BAG as in this icon: a plump, rounded, open leather adventurer's bag with the flap thrown back, thick rolled leather rim, warm reddish-brown worn leather with cream stitching, brass rivets, a brass ring and strap loop on the left side, the big shield-shaped brass buckle with a leather strap on the front-right, and the longsword standing up out of the opening (steel blade, brass crossguard with pointed ends, dark wrapped grip, faceted brass pommel), with warm golden light glowing from inside the bag. Same rich painterly rendering, soft volumetric light, warm amber palette.
+2. ref-banner.jpg — the previously approved banner. Keep its scene and mood: dark walnut table, a torn parchment sign with the brush-lettered title, golden energy slashes striking a red dragon drawn on a cardboard paper standee on a wooden foot, flying paper fragments and sparks. REPLACE its old flat square satchel with the bag from ref-icon.png.
+3. ref-game.png — a real game screen, for fidelity of the gear items and the dragon standee.
+
+Composition (both variations): the bag from the icon is the hero, large, lower-left to centre-left; a few of the game's gear items (round wooden shield with iron rim, battle axe, short dagger, leather glove, whetstone) rise out of the glowing bag opening around the sword, linked to each other by thin golden light lines; golden slashes fly from the bag across the frame and strike the red dragon paper standee on the right, which cracks and sheds paper fragments.
+- A: parchment title sign upper-left above the bag; dragon standee on the right, nearly full frame height.
+- B: parchment title sign top-centre; bag centre-left, slightly larger; dragon right, slashes crossing the centre.
+
+Title: the exact four Chinese characters 行囊对决 in bold black brush calligraphy on the parchment sign, large and legible, no other text anywhere. Keep every subject fully inside the frame with a margin. No HUD, buttons, health bars, numbers, price labels, watermarks, logos, people or hands. Do not modify the reference files or anything else in this directory.

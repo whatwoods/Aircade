@@ -1,0 +1,10 @@
+# 图片和视频不进 git（体积大，可由提示词 / 拍摄脚本重出）；只提交提示词、清单和文案
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.mp4
+*.mov
+*.log
+trailer/raw/
+trailer/caps/
