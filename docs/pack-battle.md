@@ -1416,6 +1416,8 @@ URL 参数：
 
 **TapTap 构建**：`pnpm build:tap` 用 `--mode tap` 构建到 `dist-tap/`，再由 `scripts/pack-tap.ts` 打成 `release/pack-battle-tap-<版本>.zip`（根目录只有 `pack-battle/`，`index.html` 在它第一层，符合 `taptap-cli upload-h5-package` 的预检）。广告位、排行榜和分享模板 ID 都在 `.env.tap`，广告没填全只警告，缺的那类广告不出现。
 
+**TapTap 胶囊避让**（`src/platform/tapMenu.ts`，只在 `--mode tap` 生效）：TapTap H5 右上角的胶囊（··· / ◎）浮在网页上，而 `env(safe-area-inset-top)` 在 TapTap 里返回 0（1.10.0 真机上胶囊压住了金币框）。顶部安全区改为取 `tap.getMenuButtonBoundingClientRect().bottom + 6`；接口拿不到时按安卓真机实测（胶囊在 CSS 31–61 px）留 `max(安全区, 30) + 32 + 6` = 68 px。本地用 `vite preview --outDir dist-tap` 叠一个同位置的假胶囊验证。
+
 **TapTap 开放能力**（`src/platform/tapOpen.ts`，只进 TapTap 包）：
 
 | 能力 | 服务端 | 游戏里 |

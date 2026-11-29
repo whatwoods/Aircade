@@ -1,5 +1,6 @@
 // canvas、DPR、安全区、逻辑坐标（宽 390，高 Hlog）
 import { QUALITY } from '../config.ts';
+import { tapTopInset } from '../platform/tapMenu.ts';
 import { readSafe as yoolaSafe, viewport as yoolaViewport } from '../platform/yoola/viewport.ts';
 
 export const LW = 390;
@@ -52,7 +53,7 @@ function readSafe(): void {
     document.body.appendChild(probe);
   }
   const cs = getComputedStyle(probe);
-  stage.safe.t = parseFloat(cs.paddingTop) || 0;
+  stage.safe.t = tapTopInset(parseFloat(cs.paddingTop) || 0);
   stage.safe.r = parseFloat(cs.paddingRight) || 0;
   stage.safe.b = parseFloat(cs.paddingBottom) || 0;
   stage.safe.l = parseFloat(cs.paddingLeft) || 0;
